@@ -24,6 +24,7 @@ export function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });

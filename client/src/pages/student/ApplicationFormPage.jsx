@@ -29,21 +29,40 @@ import { formatDateTime } from '../../utils/formatters';
 
 const applicationSchema = z.object({
   personalDetails: z.object({
-    fullName: z.string().min(2, 'Full name is required'),
+    fullName: z.string().trim().min(2, 'Full name is required'),
     dateOfBirth: z.string().min(1, 'Date of birth is required'),
-    email: z.string().email('Valid email is required'),
-    phone: z.string().min(7, 'Phone number is required'),
+    email: z.string().trim().email('Valid email is required'),
+    phone: z.string().trim().min(7, 'Phone number is required'),
   }),
   academicDetails: z.object({
-    class10Board: z.string().min(2, 'Class 10 board is required'),
-    class10Year: z.string().min(4, 'Passing year is required'),
-    class10Percentage: z.string().min(1, 'Percentage/CGPA is required'),
-    class12Board: z.string().min(2, 'Class 12 board is required'),
-    class12Year: z.string().min(4, 'Passing year is required'),
-    class12Percentage: z.string().min(1, 'Percentage/CGPA is required'),
+    class10Board: z.string().trim().min(2, 'Class 10 board is required'),
+    class10Year: z.string().trim().regex(/^\d{4}$/, 'Enter a 4-digit year (e.g. 2023)'),
+    class10Percentage: z.string().trim().min(1, 'Percentage/CGPA is required'),
+    class12Board: z.string().trim().min(2, 'Class 12 board is required'),
+    class12Year: z.string().trim().regex(/^\d{4}$/, 'Enter a 4-digit year (e.g. 2025)'),
+    class12Percentage: z.string().trim().min(1, 'Percentage/CGPA is required'),
   }),
   programName: z.string().min(2, 'Select a program'),
   intake: z.string().min(4, 'Select an intake'),
+});
+
+const draftSchema = z.object({
+  personalDetails: z.object({
+    fullName: z.string().optional(),
+    dateOfBirth: z.string().optional(),
+    email: z.string().trim().email('Valid email is required').or(z.literal('')).optional(),
+    phone: z.string().optional(),
+  }),
+  academicDetails: z.object({
+    class10Board: z.string().optional(),
+    class10Year: z.string().trim().regex(/^\d{4}$/, 'Enter a 4-digit year').or(z.literal('')).optional(),
+    class10Percentage: z.string().optional(),
+    class12Board: z.string().optional(),
+    class12Year: z.string().trim().regex(/^\d{4}$/, 'Enter a 4-digit year').or(z.literal('')).optional(),
+    class12Percentage: z.string().optional(),
+  }),
+  programName: z.string().optional(),
+  intake: z.string().optional(),
 });
 
 const SECTIONS = [
@@ -64,9 +83,13 @@ export function ApplicationFormPage() {
   const {
     register,
     handleSubmit,
+    getValues,
+    setError: setFieldError,
+    clearErrors,
     reset,
     formState: { errors, isSubmitting },
   } = useForm({
+    mode: 'onTouched',
     resolver: zodResolver(applicationSchema),
   });
 
@@ -77,9 +100,23 @@ export function ApplicationFormPage() {
       const res = await getMyApplication();
       const app = res.application || res;
       setApplication(app);
+      const p = app.personalDetails || {};
+      const a = app.academicDetails || {};
       reset({
-        personalDetails: app.personalDetails || {},
-        academicDetails: app.academicDetails || {},
+        personalDetails: {
+          fullName: p.fullName ?? '',
+          dateOfBirth: p.dateOfBirth ?? '',
+          email: p.email ?? '',
+          phone: p.phone ?? '',
+        },
+        academicDetails: {
+          class10Board: a.class10Board ?? '',
+          class10Year: a.class10Year ?? '',
+          class10Percentage: a.class10Percentage ?? '',
+          class12Board: a.class12Board ?? '',
+          class12Year: a.class12Year ?? '',
+          class12Percentage: a.class12Percentage ?? '',
+        },
         programName: app.programName || PROGRAM_OPTIONS[0],
         intake: app.intake || INTAKE_OPTIONS[0],
       });
@@ -113,6 +150,20 @@ export function ApplicationFormPage() {
     }
   };
 
+  const handlePartialDraftSave = async () => {
+    clearErrors();
+    const values = getValues();
+    const parsed = draftSchema.safeParse(values);
+    if (!parsed.success) {
+      parsed.error.issues.forEach((issue) => {
+        setFieldError(issue.path.join('.'), { type: 'manual', message: issue.message });
+      });
+      notifyError('Invalid field format', 'Please fix the highlighted field before saving.');
+      return;
+    }
+    await saveDraft(parsed.data, false);
+  };
+
   const onInvalid = (formErrors) => {
     if (formErrors.personalDetails) {
       setActiveTab('personal');
@@ -121,6 +172,7 @@ export function ApplicationFormPage() {
     } else if (formErrors.programName || formErrors.intake) {
       setActiveTab('program');
     }
+    notifyError('Missing or invalid fields', 'Please complete the highlighted required fields.');
   };
 
   const tabHasError = {
@@ -327,7 +379,7 @@ export function ApplicationFormPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {isEditable && (
-              <Button type="submit" variant="outline" loading={isSubmitting}>
+              <Button type="button" variant="outline" loading={isSubmitting} onClick={handlePartialDraftSave}>
                 <Save className="h-4 w-4" />
                 Save Draft
               </Button>

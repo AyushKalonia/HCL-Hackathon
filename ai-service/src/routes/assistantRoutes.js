@@ -11,6 +11,7 @@ import {
   listStudentConversations,
 } from '../services/assistantService.js';
 import { ingestDocument } from '../services/ragService.js';
+import { extractDocumentWithOcr } from '../services/ocrService.js';
 
 const router = express.Router();
 
@@ -181,6 +182,39 @@ router.post(
       return res.status(500).json({
         success: false,
         error: { code: 'INGEST_FAILED', message: err.message },
+      });
+    }
+  }
+);
+
+router.post(
+  '/ocr-extract',
+  requireAuth,
+  upload.single('file'),
+  async (req, res) => {
+    try {
+      if (!req.file || req.file.size === 0) {
+        return res.status(400).json({
+          success: false,
+          error: { code: 'FILE_REQUIRED', message: 'A non-empty file is required for OCR.' },
+        });
+      }
+
+      const documentType = req.body.documentType;
+      const result = await extractDocumentWithOcr({
+        buffer: req.file.buffer,
+        mimeType: req.file.mimetype,
+        documentType,
+      });
+
+      return res.json({ success: true, data: result });
+    } catch (err) {
+      return res.status(err.status || 500).json({
+        success: false,
+        error: {
+          code: err.code || 'OCR_FAILED',
+          message: err.message || 'OCR extraction failed.',
+        },
       });
     }
   }

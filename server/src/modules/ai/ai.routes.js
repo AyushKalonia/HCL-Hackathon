@@ -1,12 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { getSignedPrivateUrl } from '../../config/cloudinary.js';
 import { env } from '../../config/env.js';
 import { AUTH_COOKIE_NAME, requireAuth, requireRole } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { AppError, asyncHandler, sendSuccess } from '../../utils/apiResponse.js';
-import { ROLES } from '../../utils/constants.js';
+import { DOCUMENT_STATUS, EXTRACTION_SOURCE, ROLES } from '../../utils/constants.js';
 import { Application } from '../applications/application.model.js';
+import { DocumentModel } from '../documents/document.model.js';
 import { Issue } from '../issues/issue.model.js';
+import { requestOcrExtraction } from './ai.service.js';
 
 const router = Router();
 
@@ -16,6 +19,54 @@ const chatSchema = z.object({
 });
 
 router.use(requireAuth);
+
+router.post(
+  '/document-analysis/:documentId',
+  asyncHandler(async (req, res) => {
+    const doc = await DocumentModel.findById(req.params.documentId);
+    if (!doc) {
+      throw new AppError(404, 'NOT_FOUND', 'Document not found.');
+    }
+
+    const isStaff = req.user.role === ROLES.ADMIN || req.user.role === ROLES.REVIEWER;
+    if (!isStaff && doc.studentId.toString() !== req.user.id) {
+      throw new AppError(403, 'FORBIDDEN', 'You do not have access to this document.');
+    }
+
+    const signedUrl = getSignedPrivateUrl(doc.storageKey, doc.resourceType, doc.deliveryType);
+    if (!signedUrl) {
+      throw new AppError(503, 'STORAGE_UNAVAILABLE', 'Document storage URL unavailable.');
+    }
+
+    const upstream = await fetch(signedUrl);
+    if (!upstream.ok) {
+      throw new AppError(502, 'STORAGE_ERROR', 'Unable to fetch document for OCR analysis.');
+    }
+
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    try {
+      const ocr = await requestOcrExtraction({
+        buffer,
+        mimeType: doc.mimeType,
+        originalName: doc.originalName,
+        documentType: doc.documentType,
+        authToken: req.cookies?.[AUTH_COOKIE_NAME],
+      });
+
+      doc.extractedFields = ocr.extractedFields || {};
+      doc.extractionConfidence = ocr.overallConfidence ?? 0;
+      doc.extractionSource = EXTRACTION_SOURCE.OCR;
+      doc.status =
+        doc.extractionConfidence >= 0.7 ? DOCUMENT_STATUS.PROCESSED : DOCUMENT_STATUS.NEEDS_REVIEW;
+      doc.processedAt = new Date();
+      await doc.save();
+
+      return sendSuccess(res, { document: doc.toJSON(), warnings: ocr.warnings || [] });
+    } catch (err) {
+      throw new AppError(503, 'AI_UNAVAILABLE', `OCR analysis unavailable: ${err.message}`);
+    }
+  })
+);
 
 router.post(
   '/issue-explanation/:issueId',

@@ -159,6 +159,10 @@ router.patch(
     }
 
     await recalculateCompletion(app);
+    await runDeterministicValidation(app, {
+      trigger: 'resubmission',
+      actorId: req.user.id,
+    });
     await recordAudit({
       actorId: req.user.id,
       actorRole: 'student',

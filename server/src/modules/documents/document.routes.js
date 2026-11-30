@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { getSignedPrivateUrl, uploadPrivateAsset } from '../../config/cloudinary.js';
-import { requireAuth, requireRole } from '../../middleware/auth.js';
+import { AUTH_COOKIE_NAME, requireAuth, requireRole } from '../../middleware/auth.js';
 import { uploadSingleDocument } from '../../middleware/upload.js';
+import { requestOcrExtraction } from '../ai/ai.service.js';
 import { AppError, asyncHandler, sendSuccess } from '../../utils/apiResponse.js';
 import {
   DOCUMENT_STATUS,
@@ -12,7 +13,10 @@ import {
 } from '../../utils/constants.js';
 import { Application } from '../applications/application.model.js';
 import { recordAudit } from '../audit/audit.service.js';
-import { recalculateCompletion } from '../validation/validation.service.js';
+import {
+  recalculateCompletion,
+  runDeterministicValidation,
+} from '../validation/validation.service.js';
 import { DocumentModel } from './document.model.js';
 
 const router = Router();
@@ -119,7 +123,29 @@ router.post(
       mimeType: req.file.mimetype,
     });
 
-    // Controlled synthetic fixture metadata for supported demo types
+    // Call AI microservice for live OCR extraction (graceful fallback to needs_review)
+    let extractionSource = EXTRACTION_SOURCE.MANUAL;
+    let extractionConfidence = 0;
+    let extractedFields = {};
+    let docStatus = DOCUMENT_STATUS.NEEDS_REVIEW;
+
+    try {
+      const ocr = await requestOcrExtraction({
+        buffer: req.file.buffer,
+        mimeType: req.file.mimetype,
+        originalName: safeOriginalName,
+        documentType,
+        authToken: req.cookies?.[AUTH_COOKIE_NAME],
+      });
+      extractionSource = ocr.extractionSource || EXTRACTION_SOURCE.OCR;
+      extractionConfidence = ocr.overallConfidence ?? 0;
+      extractedFields = ocr.extractedFields || {};
+      docStatus =
+        extractionConfidence >= 0.7 ? DOCUMENT_STATUS.PROCESSED : DOCUMENT_STATUS.NEEDS_REVIEW;
+    } catch (ocrErr) {
+      console.warn(`OCR unavailable during upload (${ocrErr.message}); routing to needs_review.`);
+    }
+
     const doc = await DocumentModel.create({
       applicationId: app._id,
       studentId: req.user.id,
@@ -132,14 +158,10 @@ router.post(
       mimeType: req.file.mimetype,
       sizeBytes: req.file.size,
       version: nextVersion,
-      status: DOCUMENT_STATUS.PROCESSED,
-      extractionSource: EXTRACTION_SOURCE.FIXTURE,
-      extractionConfidence: 0.92,
-      extractedFields: {
-        studentName: app.personalDetails?.fullName || req.user.fullName,
-        documentType,
-        uploadedFile: req.file.originalname,
-      },
+      status: docStatus,
+      extractionSource,
+      extractionConfidence,
+      extractedFields,
       processedAt: new Date(),
     });
 
@@ -155,7 +177,11 @@ router.post(
       );
     }
 
-    await recalculateCompletion(app);
+    const validation = await runDeterministicValidation(app, {
+      trigger: 'upload',
+      actorId: req.user.id,
+    });
+
     await recordAudit({
       actorId: req.user.id,
       actorRole: 'student',
@@ -166,7 +192,18 @@ router.post(
       summary: `${req.user.fullName} uploaded ${documentType} (${doc.originalName}, v${nextVersion}).`,
     });
 
-    return sendSuccess(res, { document: doc.toJSON() }, 201);
+    return sendSuccess(
+      res,
+      {
+        document: doc.toJSON(),
+        validation: {
+          overallResult: validation.run.overallResult,
+          issuesCreated: validation.issuesCreated,
+          openIssueCount: validation.openIssueCount,
+        },
+      },
+      201
+    );
   })
 );
 

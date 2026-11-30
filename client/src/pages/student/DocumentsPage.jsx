@@ -18,7 +18,7 @@ import {
   Modal,
 } from '../../components/ui';
 import { getMyApplication } from '../../services/applicationService';
-import { notifyError, notifySuccess } from '../../app/ToastContext';
+import { notifyError, notifySuccess, notifyWarning } from '../../app/ToastContext';
 import {
   deleteDocument,
   getDocumentRequirements,
@@ -39,6 +39,7 @@ export function DocumentsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [uploadSuccess, setUploadSuccess] = useState('');
+  const [detectedIssuesCount, setDetectedIssuesCount] = useState(0);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -75,9 +76,20 @@ export function DocumentsPage() {
         file,
       });
       const uploaded = res.document || res;
+      const issuesCreated = res.validation?.issuesCreated || 0;
+      const openIssueCount = res.validation?.openIssueCount || 0;
+      setDetectedIssuesCount(openIssueCount);
+
       const msg = `Uploaded ${uploaded.originalName} (v${uploaded.version || 1}) successfully.`;
       setUploadSuccess(msg);
-      notifySuccess('Document uploaded', msg);
+      if (issuesCreated > 0) {
+        notifyWarning(
+          'Discrepancy detected by OCR',
+          `${issuesCreated} new issue(s) flagged against your application form. Check Issues & Fixes.`
+        );
+      } else {
+        notifySuccess('Document uploaded', msg);
+      }
       setUploadTargetType(null);
       await loadData();
     } catch (err) {
@@ -134,6 +146,22 @@ export function DocumentsPage() {
       {uploadSuccess && (
         <Alert variant="success" title="Document uploaded">
           {uploadSuccess}
+        </Alert>
+      )}
+
+      {detectedIssuesCount > 0 && (
+        <Alert
+          variant="warning"
+          title={`${detectedIssuesCount} verification issue(s) detected`}
+          action={
+            <Link to="/student/issues">
+              <Button size="sm" variant="outline">
+                View Issues &amp; Fix
+              </Button>
+            </Link>
+          }
+        >
+          OCR comparison found a mismatch or low-confidence field compared to your application form.
         </Alert>
       )}
 
