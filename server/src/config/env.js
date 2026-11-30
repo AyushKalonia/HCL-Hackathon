@@ -19,6 +19,7 @@ export const env = {
     folder: (process.env.CLOUDINARY_FOLDER || 'eduvector-docs').trim(),
   },
   ai: {
+    serviceUrl: (process.env.AI_SERVICE_URL || 'http://localhost:5001').trim(),
     provider: process.env.AI_PROVIDER || 'gemini',
     apiKey: process.env.AI_PROVIDER_API_KEY || '',
     model: process.env.AI_MODEL || 'gemini-2.5-flash',
