@@ -50,3 +50,16 @@ export async function addIssueInternalNote(issueId, note) {
     body: { note },
   });
 }
+
+export async function updateAdminIssueStatus(issueId, status) {
+  return apiRequest(`/admin/issues/${issueId}`, {
+    method: 'PATCH',
+    body: { status },
+  });
+}
+
+export async function runApplicationValidation(applicationId) {
+  return apiRequest(`/validation/application/${applicationId}`, {
+    method: 'POST',
+  });
+}

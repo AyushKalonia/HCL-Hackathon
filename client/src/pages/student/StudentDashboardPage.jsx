@@ -81,7 +81,10 @@ export function StudentDashboardPage() {
     missingDocuments: [],
   };
   const openIssues = issues.filter(
-    (i) => i.status === ISSUE_STATUS.OPEN || i.status === ISSUE_STATUS.AWAITING_STUDENT
+    (i) =>
+      i.status === ISSUE_STATUS.OPEN ||
+      i.status === ISSUE_STATUS.AWAITING_STUDENT ||
+      i.status === ISSUE_STATUS.ESCALATED
   );
 
   const primaryCta =
@@ -112,7 +115,7 @@ export function StudentDashboardPage() {
       />
 
       {/* Contextual Status Banners */}
-      {(application?.status === APPLICATION_STATUS.ACTION_REQUIRED || openIssues.length > 0) && (
+      {openIssues.length > 0 && (
         <Alert
           variant="warning"
           title={`${openIssues.length} verification issue${openIssues.length === 1 ? '' : 's'} require your attention`}

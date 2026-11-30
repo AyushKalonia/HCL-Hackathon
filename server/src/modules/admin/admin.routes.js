@@ -40,8 +40,15 @@ router.use(requireAuth, requireRole(ROLES.ADMIN, ROLES.REVIEWER));
 router.get(
   '/dashboard',
   asyncHandler(async (_req, res) => {
-    const apps = await Application.find().sort({ updatedAt: -1 });
-    const allIssues = await Issue.find();
+    const [apps, openIssueRows] = await Promise.all([
+      Application.find()
+        .select('applicationNumber personalDetails.fullName programName intake status completion.percentage submittedAt updatedAt')
+        .sort({ updatedAt: -1 })
+        .lean(),
+      Issue.find({ status: { $nin: [ISSUE_STATUS.RESOLVED, ISSUE_STATUS.CLOSED] } })
+        .select('applicationId issueType')
+        .lean(),
+    ]);
 
     const statusCounts = {
       draft: 0,
@@ -59,13 +66,11 @@ router.get(
     });
 
     const openIssueMap = {};
-    let openIssues = 0;
-    allIssues.forEach((iss) => {
-      if (iss.status !== ISSUE_STATUS.RESOLVED && iss.status !== ISSUE_STATUS.CLOSED) {
-        openIssues += 1;
-        const appId = iss.applicationId.toString();
-        openIssueMap[appId] = (openIssueMap[appId] || 0) + 1;
-      }
+    const issueTypeCounts = {};
+    openIssueRows.forEach((iss) => {
+      const appId = iss.applicationId.toString();
+      openIssueMap[appId] = (openIssueMap[appId] || 0) + 1;
+      issueTypeCounts[iss.issueType] = (issueTypeCounts[iss.issueType] || 0) + 1;
     });
 
     return sendSuccess(res, {
@@ -74,17 +79,18 @@ router.get(
       actionRequired: statusCounts.action_required,
       verified: statusCounts.verified,
       rejected: statusCounts.rejected,
-      openIssues,
+      openIssues: openIssueRows.length,
       statusCounts,
+      issueTypeCounts,
       recentApplications: apps.slice(0, 10).map((a) => ({
-        id: a.id,
+        id: a._id.toString(),
         applicationNumber: a.applicationNumber,
         applicantName: a.personalDetails?.fullName || 'Applicant',
         programName: a.programName,
         intake: a.intake,
         status: a.status,
         completionPercentage: a.completion?.percentage ?? 0,
-        openIssueCount: openIssueMap[a.id] || 0,
+        openIssueCount: openIssueMap[a._id.toString()] || 0,
         submittedAt: a.submittedAt || a.updatedAt,
       })),
     });
@@ -122,7 +128,9 @@ router.get(
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum),
       Application.countDocuments(query),
-      Issue.find({ status: { $nin: [ISSUE_STATUS.RESOLVED, ISSUE_STATUS.CLOSED] } }),
+      Issue.find({ status: { $nin: [ISSUE_STATUS.RESOLVED, ISSUE_STATUS.CLOSED] } })
+        .select('applicationId')
+        .lean(),
     ]);
 
     const openIssueMap = {};
@@ -326,6 +334,48 @@ router.get(
         };
       }),
     });
+  })
+);
+
+const updateIssueSchema = z.object({
+  status: z.enum([
+    ISSUE_STATUS.OPEN,
+    ISSUE_STATUS.AWAITING_STUDENT,
+    ISSUE_STATUS.UNDER_REVIEW,
+    ISSUE_STATUS.RESOLVED,
+    ISSUE_STATUS.ESCALATED,
+    ISSUE_STATUS.CLOSED,
+  ]),
+});
+
+router.patch(
+  '/issues/:issueId',
+  validateBody(updateIssueSchema),
+  asyncHandler(async (req, res) => {
+    const issue = await Issue.findById(req.params.issueId);
+    if (!issue) {
+      throw new AppError(404, 'NOT_FOUND', 'Issue not found.');
+    }
+
+    issue.status = req.body.status;
+    if (req.body.status === ISSUE_STATUS.RESOLVED || req.body.status === ISSUE_STATUS.CLOSED) {
+      issue.resolvedAt = new Date();
+    } else {
+      issue.resolvedAt = null;
+    }
+    await issue.save();
+
+    await recordAudit({
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      action: 'ISSUE_STATUS_UPDATED',
+      entityType: 'issue',
+      entityId: issue._id,
+      applicationId: issue.applicationId,
+      summary: `Reviewer updated issue "${issue.title}" to ${issue.status}.`,
+    });
+
+    return sendSuccess(res, { issue: issue.toJSON() });
   })
 );
 

@@ -20,6 +20,7 @@ import {
   CardSkeleton,
 } from '../../components/ui';
 import { getAdminDashboard } from '../../services/adminService';
+import { ISSUE_TYPE_LABELS } from '../../utils/constants';
 import { formatDateTime } from '../../utils/formatters';
 
 const STATUS_BARS = [
@@ -140,31 +141,58 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Status Distribution */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Status Distribution</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3.5">
-            {STATUS_BARS.map((item) => {
-              const val = counts[item.key] || 0;
-              const pct = total > 0 ? Math.round((val / total) * 100) : 0;
-              return (
-                <div key={item.key} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">{item.label}</span>
-                    <span className="text-slate-500">
-                      {val} ({pct}%)
+        {/* Status Distribution & Issue Breakdown */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Status Distribution</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3.5">
+              {STATUS_BARS.map((item) => {
+                const val = counts[item.key] || 0;
+                const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+                return (
+                  <div key={item.key} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-700">{item.label}</span>
+                      <span className="text-slate-500">
+                        {val} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full ${item.color}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Open Issues by Category</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {Object.keys(data?.issueTypeCounts || {}).length === 0 ? (
+                <p className="text-xs text-slate-500">No open issues across applications.</p>
+              ) : (
+                Object.entries(data.issueTypeCounts).map(([type, count]) => (
+                  <div key={type} className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-700">
+                      {ISSUE_TYPE_LABELS[type] || type}
+                    </span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">
+                      {count}
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div className={`h-full rounded-full ${item.color}`} style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Recent / Priority Applications */}
         <Card className="lg:col-span-2">

@@ -1,4 +1,4 @@
-import { FileCheck2, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileCheck2, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '../../components/shared/EmptyState';
@@ -17,8 +17,21 @@ import { getAdminApplications } from '../../services/adminService';
 import { APPLICATION_STATUS } from '../../utils/constants';
 import { formatDateTime } from '../../utils/formatters';
 
+function formatQueueAge(dateStr) {
+  if (!dateStr) return '—';
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const hours = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
 export function AdminApplicationsPage() {
   const [applications, setApplications] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const limit = 10;
+
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -26,7 +39,10 @@ export function AdminApplicationsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -34,24 +50,32 @@ export function AdminApplicationsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await getAdminApplications({ search: debouncedSearch, status });
+      const res = await getAdminApplications({
+        search: debouncedSearch,
+        status,
+        page,
+        limit,
+      });
       setApplications(res.applications || []);
+      setTotal(res.total || 0);
     } catch (err) {
       setError(err.message || 'Unable to load application queue.');
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, status]);
+  }, [debouncedSearch, status, page]);
 
   useEffect(() => {
     loadQueue();
   }, [loadQueue]);
 
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Application Review Queue"
-        subtitle="Filter, inspect, and verify student onboarding applications."
+        subtitle={`Showing ${applications.length} of ${total} application(s)`}
       />
 
       {/* Filters */}
@@ -64,8 +88,15 @@ export function AdminApplicationsPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
             <option value="all">All Statuses</option>
+            <option value={APPLICATION_STATUS.DRAFT}>Draft</option>
             <option value={APPLICATION_STATUS.SUBMITTED}>Submitted</option>
             <option value={APPLICATION_STATUS.UNDER_REVIEW}>Under Review</option>
             <option value={APPLICATION_STATUS.ACTION_REQUIRED}>Action Required</option>
@@ -96,7 +127,7 @@ export function AdminApplicationsPage() {
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold">Completion</th>
                   <th className="px-4 py-3 font-semibold">Open Issues</th>
-                  <th className="px-4 py-3 font-semibold">Submitted</th>
+                  <th className="px-4 py-3 font-semibold">Queue Age</th>
                   <th className="px-4 py-3 text-right font-semibold">Action</th>
                 </tr>
               </thead>
@@ -128,8 +159,8 @@ export function AdminApplicationsPage() {
                         {app.openIssueCount}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-500">
-                      {formatDateTime(app.submittedAt)}
+                    <td className="px-4 py-3.5 text-xs text-slate-500" title={formatDateTime(app.submittedAt)}>
+                      {formatQueueAge(app.submittedAt)}
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <Link to={`/admin/applications/${app.id}`}>
@@ -144,9 +175,36 @@ export function AdminApplicationsPage() {
               </tbody>
             </table>
           </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Prev
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
       )}
     </div>
   );
 }
-

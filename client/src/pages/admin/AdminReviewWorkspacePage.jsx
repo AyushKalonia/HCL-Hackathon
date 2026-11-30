@@ -6,6 +6,7 @@ import {
   FileText,
   Lock,
   MessageSquarePlus,
+  RefreshCw,
   Send,
   XCircle,
 } from 'lucide-react';
@@ -32,9 +33,11 @@ import {
   getAdminApplicationDetail,
   rejectApplication,
   requestApplicationCorrection,
+  runApplicationValidation,
+  updateAdminIssueStatus,
   verifyApplication,
 } from '../../services/adminService';
-import { getApplicationSummary } from '../../services/aiService';
+import { getApplicationSummary, reanalyzeDocument } from '../../services/aiService';
 import { notifyError, notifySuccess } from '../../app/ToastContext';
 import { getDocumentFileUrl } from '../../services/apiClient';
 import { APPLICATION_STATUS, DOCUMENT_TYPE_LABELS } from '../../utils/constants';
@@ -59,6 +62,10 @@ export function AdminReviewWorkspacePage() {
   const [noteIssueId, setNoteIssueId] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+
+  const [revalidating, setRevalidating] = useState(false);
+  const [reanalyzingDocId, setReanalyzingDocId] = useState(null);
+  const [resolvingIssueId, setResolvingIssueId] = useState(null);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -158,6 +165,48 @@ export function AdminReviewWorkspacePage() {
       notifyError('Note failed', err.message || 'Could not save internal note.');
     } finally {
       setSavingNote(false);
+    }
+  };
+
+  const handleRevalidate = async () => {
+    setRevalidating(true);
+    try {
+      const res = await runApplicationValidation(applicationId);
+      notifySuccess(
+        'Validation completed',
+        `Result: ${res.overallResult}. New issues created: ${res.issuesCreated || 0}.`
+      );
+      await loadWorkspace();
+    } catch (err) {
+      notifyError('Validation failed', err.message || 'Unable to run validation.');
+    } finally {
+      setRevalidating(false);
+    }
+  };
+
+  const handleReanalyzeDoc = async (docId) => {
+    setReanalyzingDocId(docId);
+    try {
+      await reanalyzeDocument(docId);
+      notifySuccess('OCR completed', 'Document fields refreshed from Gemini OCR.');
+      await loadWorkspace();
+    } catch (err) {
+      notifyError('OCR unavailable', err.message || 'Unable to re-run OCR.');
+    } finally {
+      setReanalyzingDocId(null);
+    }
+  };
+
+  const handleResolveIssue = async (issueId) => {
+    setResolvingIssueId(issueId);
+    try {
+      await updateAdminIssueStatus(issueId, 'resolved');
+      notifySuccess('Issue resolved', 'Issue marked as resolved.');
+      await loadWorkspace();
+    } catch (err) {
+      notifyError('Update failed', err.message || 'Unable to resolve issue.');
+    } finally {
+      setResolvingIssueId(null);
     }
   };
 
@@ -385,16 +434,25 @@ export function AdminReviewWorkspacePage() {
                       ))}
                     </div>
                   )}
-                  <div className="pt-1">
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     <a
                       href={getDocumentFileUrl(doc.id)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
                     >
                       Open private file
                       <ExternalLink className="h-3 w-3" />
                     </a>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={reanalyzingDocId === doc.id}
+                      onClick={() => handleReanalyzeDoc(doc.id)}
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Re-run OCR
+                    </Button>
                   </div>
                 </div>
               ))
@@ -405,8 +463,12 @@ export function AdminReviewWorkspacePage() {
 
       {/* Deterministic Comparison Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>Deterministic Field Comparison</CardTitle>
+          <Button size="sm" variant="outline" loading={revalidating} onClick={handleRevalidate}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Re-run Validation
+          </Button>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -457,17 +519,30 @@ export function AdminReviewWorkspacePage() {
                     <StatusBadge status={issue.status} />
                     <StatusBadge status={issue.severity} />
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setNoteIssueId(issue.id);
-                      setNoteText('');
-                    }}
-                  >
-                    <MessageSquarePlus className="h-3.5 w-3.5" />
-                    Add Internal Note
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    {issue.status !== 'resolved' && issue.status !== 'closed' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={resolvingIssueId === issue.id}
+                        onClick={() => handleResolveIssue(issue.id)}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        Resolve
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setNoteIssueId(issue.id);
+                        setNoteText('');
+                      }}
+                    >
+                      <MessageSquarePlus className="h-3.5 w-3.5" />
+                      Add Internal Note
+                    </Button>
+                  </div>
                 </div>
                 <p className="text-sm text-slate-600">{issue.description}</p>
                 {issue.internalNotes && issue.internalNotes.length > 0 && (

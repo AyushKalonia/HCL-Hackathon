@@ -14,3 +14,7 @@ export async function askVectorAI(message) {
 export async function getApplicationSummary(applicationId) {
   return apiRequest(`/ai/application-summary/${applicationId}`, { method: 'POST' });
 }
+
+export async function reanalyzeDocument(documentId) {
+  return apiRequest(`/ai/document-analysis/${documentId}`, { method: 'POST' });
+}
