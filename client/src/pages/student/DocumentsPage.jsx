@@ -18,6 +18,7 @@ import {
   Modal,
 } from '../../components/ui';
 import { getMyApplication } from '../../services/applicationService';
+import { notifyError, notifySuccess } from '../../app/ToastContext';
 import {
   deleteDocument,
   getDocumentRequirements,
@@ -74,13 +75,15 @@ export function DocumentsPage() {
         file,
       });
       const uploaded = res.document || res;
-      setUploadSuccess(
-        `Uploaded ${uploaded.originalName} (v${uploaded.version || 1}) successfully.`
-      );
+      const msg = `Uploaded ${uploaded.originalName} (v${uploaded.version || 1}) successfully.`;
+      setUploadSuccess(msg);
+      notifySuccess('Document uploaded', msg);
       setUploadTargetType(null);
       await loadData();
     } catch (err) {
-      setUploadError(err.message || 'Upload failed.');
+      const msg = err.message || 'Upload failed.';
+      setUploadError(msg);
+      notifyError('Upload failed', msg);
     } finally {
       setUploading(false);
     }
@@ -89,9 +92,12 @@ export function DocumentsPage() {
   const handleDelete = async (docId) => {
     try {
       await deleteDocument(docId);
+      notifySuccess('Document removed', 'The document was deleted from your checklist.');
       await loadData();
     } catch (err) {
-      setError(err.message || 'Could not remove document.');
+      const msg = err.message || 'Could not remove document.';
+      setError(msg);
+      notifyError('Delete failed', msg);
     }
   };
 

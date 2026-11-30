@@ -7,14 +7,12 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext';
 import { VectorAIChatWidget } from '../components/shared/VectorAIChatWidget';
-import { USE_MOCK_API } from '../services/apiClient';
 import { Button } from '../components/ui';
 
 const NAV_ITEMS = [
@@ -76,12 +74,6 @@ export function StudentLayout() {
         </div>
 
         <div className="border-t border-slate-200 p-4 space-y-3">
-          {USE_MOCK_API && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-medium text-purple-700">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              <span>Synthetic Demo Mode</span>
-            </div>
-          )}
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-slate-900">

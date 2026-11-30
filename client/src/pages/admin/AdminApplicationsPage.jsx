@@ -20,22 +20,28 @@ import { formatDateTime } from '../../utils/formatters';
 export function AdminApplicationsPage() {
   const [applications, setApplications] = useState([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await getAdminApplications({ search, status });
+      const res = await getAdminApplications({ search: debouncedSearch, status });
       setApplications(res.applications || []);
     } catch (err) {
       setError(err.message || 'Unable to load application queue.');
     } finally {
       setLoading(false);
     }
-  }, [search, status]);
+  }, [debouncedSearch, status]);
 
   useEffect(() => {
     loadQueue();

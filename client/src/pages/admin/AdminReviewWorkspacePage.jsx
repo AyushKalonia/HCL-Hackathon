@@ -35,6 +35,7 @@ import {
   verifyApplication,
 } from '../../services/adminService';
 import { getApplicationSummary } from '../../services/aiService';
+import { notifyError, notifySuccess } from '../../app/ToastContext';
 import { getDocumentFileUrl } from '../../services/apiClient';
 import { APPLICATION_STATUS, DOCUMENT_TYPE_LABELS } from '../../utils/constants';
 import { formatDate, formatDateTime, formatFileSize } from '../../utils/formatters';
@@ -115,21 +116,29 @@ export function AdminReviewWorkspacePage() {
           issueIds: openIssueIds,
           message: actionText.trim(),
         });
-        setActionSuccess('Correction request sent to student. Status updated to Action Required.');
+        const msg = 'Correction request sent to student. Status updated to Action Required.';
+        setActionSuccess(msg);
+        notifySuccess('Correction requested', msg);
       } else if (actionModal === 'verify') {
         await verifyApplication(applicationId, {
           reviewNote: actionText.trim() || 'Verified after checking supporting documents.',
         });
-        setActionSuccess('Application marked as Verified and recorded in AuditLogs.');
+        const msg = 'Application marked as Verified and recorded in AuditLogs.';
+        setActionSuccess(msg);
+        notifySuccess('Application verified', msg);
       } else if (actionModal === 'reject') {
         await rejectApplication(applicationId, { reason: actionText.trim() });
-        setActionSuccess('Application rejected with recorded reason.');
+        const msg = 'Application rejected with recorded reason.';
+        setActionSuccess(msg);
+        notifySuccess('Application rejected', msg);
       }
       setActionModal(null);
       setActionText('');
       await loadWorkspace();
     } catch (err) {
-      setActionError(err.message || 'Action failed.');
+      const msg = err.message || 'Action failed.';
+      setActionError(msg);
+      notifyError('Review action failed', msg);
     } finally {
       setSubmittingAction(false);
     }
@@ -141,9 +150,12 @@ export function AdminReviewWorkspacePage() {
     setSavingNote(true);
     try {
       await addIssueInternalNote(noteIssueId, noteText.trim());
+      notifySuccess('Internal note saved', 'Visible only to admissions reviewers.');
       setNoteIssueId(null);
       setNoteText('');
       await loadWorkspace();
+    } catch (err) {
+      notifyError('Note failed', err.message || 'Could not save internal note.');
     } finally {
       setSavingNote(false);
     }
@@ -185,9 +197,8 @@ export function AdminReviewWorkspacePage() {
 
         <PageHeader
           title={`${p.fullName || 'Applicant'} — ${app.applicationNumber}`}
-          subtitle={`${app.programName} • Intake ${app.intake} • Completion ${
-            app.completion?.percentage ?? 0
-          }%`}
+          subtitle={`${app.programName} • Intake ${app.intake} • Completion ${app.completion?.percentage ?? 0
+            }%`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={app.status} />
@@ -198,8 +209,14 @@ export function AdminReviewWorkspacePage() {
                     variant="outline"
                     onClick={() => {
                       setActionError('');
+                      const openActions = (detail?.issues || [])
+                        .filter((i) => i.status !== 'resolved')
+                        .map((i) => i.studentAction)
+                        .filter(Boolean);
                       setActionText(
-                        'Please update your Date of Birth or upload the missing Class 12 Marksheet and resubmit.'
+                        openActions.length > 0
+                          ? openActions.join(' ')
+                          : 'Please review the flagged items on your application and resubmit.'
                       );
                       setActionModal('correction');
                     }}
@@ -490,15 +507,15 @@ export function AdminReviewWorkspacePage() {
           actionModal === 'correction'
             ? 'Request Student Correction'
             : actionModal === 'verify'
-            ? 'Verify Application'
-            : 'Reject Application'
+              ? 'Verify Application'
+              : 'Reject Application'
         }
         description={
           actionModal === 'correction'
             ? 'Send clear instructions to the student. Status will change to Action Required.'
             : actionModal === 'verify'
-            ? 'Confirm all supporting documents have been reviewed. This records a human decision in AuditLogs.'
-            : 'Provide an explicit reason for rejection. This is recorded in AuditLogs.'
+              ? 'Confirm all supporting documents have been reviewed. This records a human decision in AuditLogs.'
+              : 'Provide an explicit reason for rejection. This is recorded in AuditLogs.'
         }
       >
         <form onSubmit={handleConfirmAction} className="space-y-4">
@@ -512,8 +529,8 @@ export function AdminReviewWorkspacePage() {
               actionModal === 'correction'
                 ? 'Correction instructions for student'
                 : actionModal === 'verify'
-                ? 'Verification note'
-                : 'Rejection reason (required)'
+                  ? 'Verification note'
+                  : 'Rejection reason (required)'
             }
             rows={4}
             value={actionText}

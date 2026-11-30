@@ -18,6 +18,7 @@ import {
 } from '../../components/ui';
 import { getIssueExplanation } from '../../services/aiService';
 import { getIssueById, respondToIssue } from '../../services/issueService';
+import { notifyError, notifySuccess } from '../../app/ToastContext';
 import { ISSUE_STATUS, ISSUE_TYPE, ISSUE_TYPE_LABELS } from '../../utils/constants';
 
 export function IssueDetailPage() {
@@ -95,8 +96,11 @@ export function IssueDetailPage() {
       });
       setIssue(res.issue || res);
       setSubmitSuccess(true);
+      notifySuccess('Correction resubmitted', 'Validation has re-run on your updated details.');
     } catch (err) {
-      setSubmitError(err.message || 'Failed to submit correction.');
+      const msg = err.message || 'Failed to submit correction.';
+      setSubmitError(msg);
+      notifyError('Resubmission failed', msg);
     } finally {
       setSubmitting(false);
     }
@@ -227,7 +231,7 @@ export function IssueDetailPage() {
 
               <Textarea
                 label="Explanation / Correction Note"
-                placeholder="e.g., Updated Date of Birth to 2006-08-15 to match my Class 10 Marksheet."
+                placeholder="Describe the correction you made or the replacement document uploaded."
                 value={responseMessage}
                 onChange={(e) => setResponseMessage(e.target.value)}
                 required

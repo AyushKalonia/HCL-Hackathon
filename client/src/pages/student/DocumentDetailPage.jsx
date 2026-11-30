@@ -95,6 +95,12 @@ export function DocumentDetailPage() {
                 {formatConfidence(doc.extractionConfidence)}
               </span>
             </div>
+            {doc.storageProvider && (
+              <div className="flex justify-between">
+                <span className="text-slate-500">Storage</span>
+                <span className="font-medium text-slate-900">{doc.storageProvider}</span>
+              </div>
+            )}
 
             <div className="pt-2">
               {previewUrl ? (
@@ -105,9 +111,8 @@ export function DocumentDetailPage() {
                   </Button>
                 </a>
               ) : (
-                <Alert variant="info" title="Synthetic Demo File">
-                  File preview streaming is active when connected to the backend API (
-                  <code>VITE_USE_MOCK_API=false</code>).
+                <Alert variant="info" title="File Preview">
+                  File preview URL is unavailable for this document.
                 </Alert>
               )}
             </div>

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as authService from '../services/authService';
+import { notifyInfo, notifySuccess } from './ToastContext';
 
 const AuthContext = createContext(null);
 
@@ -25,18 +26,21 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const data = await authService.login(credentials);
     setUser(data.user);
+    notifySuccess('Signed in', `Welcome back, ${data.user.fullName || data.user.email}.`);
     return data.user;
   }, []);
 
   const register = useCallback(async (payload) => {
     const data = await authService.register(payload);
     setUser(data.user);
+    notifySuccess('Account created', 'Your student application draft is ready.');
     return data.user;
   }, []);
 
   const demoLogin = useCallback(async (role = 'student') => {
     const data = await authService.demoLogin(role);
     setUser(data.user);
+    notifySuccess('Demo session active', `Signed in as ${data.user.fullName || data.user.role}.`);
     return data.user;
   }, []);
 
@@ -45,6 +49,7 @@ export function AuthProvider({ children }) {
       await authService.logout();
     } finally {
       setUser(null);
+      notifyInfo('Signed out', 'Your session has been closed.');
     }
   }, []);
 

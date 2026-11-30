@@ -13,7 +13,6 @@ import { DocumentDetailPage } from '../pages/student/DocumentDetailPage';
 import { IssuesPage } from '../pages/student/IssuesPage';
 import { IssueDetailPage } from '../pages/student/IssueDetailPage';
 import { TimelinePage } from '../pages/student/TimelinePage';
-import { VectorAIPage } from '../pages/student/VectorAIPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminApplicationsPage } from '../pages/admin/AdminApplicationsPage';
 import { AdminReviewWorkspacePage } from '../pages/admin/AdminReviewWorkspacePage';
@@ -101,7 +100,6 @@ export const router = createBrowserRouter([
       { path: 'issues', element: <IssuesPage /> },
       { path: 'issues/:issueId', element: <IssueDetailPage /> },
       { path: 'timeline', element: <TimelinePage /> },
-      { path: 'vector-ai', element: <VectorAIPage /> },
     ],
   },
   {

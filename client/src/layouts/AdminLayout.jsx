@@ -5,14 +5,12 @@ import {
   LogOut,
   Menu,
   Shield,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext';
 import { Button } from '../components/ui';
-import { USE_MOCK_API } from '../services/apiClient';
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -69,12 +67,6 @@ export function AdminLayout() {
         <div className="flex-1 overflow-y-auto px-3 py-4">{renderNavLinks()}</div>
 
         <div className="border-t border-slate-200 p-4 space-y-3">
-          {USE_MOCK_API && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-medium text-purple-700">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              <span>Synthetic Demo Mode</span>
-            </div>
-          )}
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-slate-900">

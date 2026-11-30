@@ -14,6 +14,7 @@ import {
   CardSkeleton,
 } from '../../components/ui';
 import { getMyApplication, submitApplication } from '../../services/applicationService';
+import { notifyError, notifySuccess } from '../../app/ToastContext';
 import { EDITABLE_APPLICATION_STATUSES } from '../../utils/constants';
 import { formatDate, formatPercentage } from '../../utils/formatters';
 
@@ -58,8 +59,11 @@ export function ApplicationReviewPage() {
       const res = await submitApplication();
       setApplication(res.application || res);
       setSubmitSuccess(true);
+      notifySuccess('Application submitted', 'Validation checks have been run on your submission.');
     } catch (err) {
-      setError(err.message || 'Unable to submit application.');
+      const msg = err.message || 'Unable to submit application.';
+      setError(msg);
+      notifyError('Submission failed', msg);
     } finally {
       setSubmitting(false);
     }

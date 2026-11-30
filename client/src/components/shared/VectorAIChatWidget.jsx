@@ -1,6 +1,5 @@
-import { Bot, Maximize2, MessageSquare, Send, X } from 'lucide-react';
+import { Bot, MessageSquare, Send, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { askVectorAI } from '../../services/aiService';
 
 const QUICK_PROMPTS = [
@@ -21,6 +20,12 @@ export function VectorAIChatWidget() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
+
+  useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener('eduvector:open-ai', handleOpen);
+    return () => window.removeEventListener('eduvector:open-ai', handleOpen);
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -77,15 +82,6 @@ export function VectorAIChatWidget() {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <Link
-                to="/student/vector-ai"
-                onClick={() => setOpen(false)}
-                title="Open full page"
-                aria-label="Open Vector AI full page"
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
-              >
-                <Maximize2 className="h-4 w-4" />
-              </Link>
               <button
                 type="button"
                 onClick={() => setOpen(false)}

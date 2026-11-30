@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, Sparkles, UserCheck, Shield } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Shield, Sparkles, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -17,6 +17,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [serverError, setServerError] = useState('');
   const [demoLoadingRole, setDemoLoadingRole] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -82,17 +83,29 @@ export function LoginPage() {
             <Input
               label="Email address"
               type="email"
-              placeholder="aarav.sharma@demo.eduvector.in"
+              autoComplete="email"
+              placeholder="you@example.com"
               error={errors.email?.message}
               {...register('email')}
             />
-            <Input
-              label="Password"
-              type="password"
-              placeholder="••••••••"
-              error={errors.password?.message}
-              {...register('password')}
-            />
+            <div className="relative">
+              <Input
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                error={errors.password?.message}
+                {...register('password')}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-[30px] text-slate-400 hover:text-slate-600"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             <Button type="submit" loading={isSubmitting} className="w-full">
               Sign in
               <ArrowRight className="h-4 w-4" />

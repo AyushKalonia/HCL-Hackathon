@@ -1,6 +1,5 @@
-import { GraduationCap, ShieldCheck } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 import { Outlet } from 'react-router-dom';
-import { USE_MOCK_API } from '../services/apiClient';
 
 export function AuthLayout() {
   return (
@@ -18,12 +17,6 @@ export function AuthLayout() {
               </span>
             </div>
           </div>
-          {USE_MOCK_API && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-medium text-purple-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Synthetic Demo Mode
-            </span>
-          )}
         </div>
       </header>
 

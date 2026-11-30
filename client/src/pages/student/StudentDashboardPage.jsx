@@ -212,16 +212,17 @@ export function StudentDashboardPage() {
               </span>
               <ArrowRight className="h-4 w-4 text-slate-400" />
             </Link>
-            <Link
-              to="/student/vector-ai"
-              className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('eduvector:open-ai'))}
+              className="w-full flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <span className="flex items-center gap-2.5">
                 <Bot className="h-4 w-4 text-blue-600" />
                 Ask Vector AI
               </span>
               <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
+            </button>
           </CardContent>
         </Card>
       </div>
