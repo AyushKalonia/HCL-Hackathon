@@ -19,7 +19,7 @@ const resolvedEmbedModel = rawEmbedModel === 'text-embedding-004' ? 'gemini-embe
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: Number(process.env.AI_PORT || 5001),
+  port: Number(process.env.PORT || process.env.AI_PORT || 5001),
   mongodbUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/eduvector',
   jwtSecret: process.env.JWT_SECRET || 'eduvector-dev-jwt-secret-change-in-prod',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
