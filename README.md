@@ -37,12 +37,12 @@ EduVector connects students and admissions reviewers in one traceable workflow:
 
 ## Technology Stack
 
-- **Frontend (`client/`):** React, Vite, Tailwind CSS, shadcn/ui, React Router, React Hook Form, Zod, Recharts, Lucide Icons
-- **Backend (`server/`):** Node.js, Express (`/api/v1` modular monolith), HTTP-only cookie / JWT auth, Zod
+- **Frontend (`client/`):** React, Vite, Tailwind CSS, React Router, React Hook Form, Zod, Recharts, Lucide Icons
+- **Backend (`server/`):** Node.js, Express (`/api/v1` modular API), HTTP-only cookie / JWT auth, Zod
 - **Database:** MongoDB + Mongoose
 - **AI:** Gemini API (behind a provider adapter with schema validation and deterministic fallbacks)
-- **File Storage:** Private local/object storage (metadata in MongoDB; authorized streaming access)
-- **Testing:** Vitest / Jest, Supertest (unit, API, out-of-path, and AI safety/fallback tests)
+- **File Storage:** Cloudinary (private/authenticated asset delivery; metadata in MongoDB)
+- **Testing:** Postman (API collection, assertions, out-of-path, RBAC/IDOR, and AI safety/fallback tests)
 
 ---
 
