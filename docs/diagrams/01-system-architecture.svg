@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <rect width="960" height="540" fill="#ffffff"/>
+  <text x="480" y="34" text-anchor="middle" font-size="18" font-weight="600" fill="#111827">EduVector System Architecture</text>
+
+  <!-- Client -->
+  <rect x="60" y="60" width="840" height="90" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="80" y="84" font-size="12" font-weight="600" fill="#4b5563">CLIENT (React + Vite + Tailwind CSS)</text>
+  <rect x="80" y="96" width="380" height="40" rx="4" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="270" y="121" text-anchor="middle" font-size="13" font-weight="600" fill="#1e40af">Student Portal (/student/*)</text>
+  <rect x="500" y="96" width="380" height="40" rx="4" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+  <text x="690" y="121" text-anchor="middle" font-size="13" font-weight="600" fill="#115e59">Admin Portal (/admin/*)</text>
+
+  <!-- Arrow -->
+  <line x1="480" y1="150" x2="480" y2="188" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="492" y="174" font-size="11" fill="#4b5563">REST /api/v1 (Cookie / JWT)</text>
+
+  <!-- Server -->
+  <rect x="60" y="192" width="840" height="190" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="80" y="216" font-size="12" font-weight="600" fill="#4b5563">API SERVER (Node.js + Express — Modular Architecture)</text>
+
+  <rect x="80" y="228" width="800" height="34" rx="4" fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+  <text x="480" y="249" text-anchor="middle" font-size="12" font-weight="500" fill="#111827">Middleware: Auth · RBAC (student / reviewer / admin) · Ownership Check · Zod Validation</text>
+
+  <rect x="80" y="276" width="148" height="86" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+  <text x="154" y="302" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">Applications</text>
+  <text x="154" y="324" text-anchor="middle" font-size="11" fill="#4b5563">Form &amp; Completion</text>
+  <text x="154" y="342" text-anchor="middle" font-size="11" fill="#4b5563">State Machine</text>
+
+  <rect x="243" y="276" width="148" height="86" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+  <text x="317" y="302" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">Documents</text>
+  <text x="317" y="324" text-anchor="middle" font-size="11" fill="#4b5563">Upload &amp; Versioning</text>
+  <text x="317" y="342" text-anchor="middle" font-size="11" fill="#4b5563">Authorized Access</text>
+
+  <rect x="406" y="276" width="148" height="86" rx="4" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="480" y="302" text-anchor="middle" font-size="13" font-weight="600" fill="#854d0e">Validation</text>
+  <text x="480" y="324" text-anchor="middle" font-size="11" fill="#713f12">Deterministic Rules</text>
+  <text x="480" y="342" text-anchor="middle" font-size="11" fill="#713f12">Field Comparison</text>
+
+  <rect x="569" y="276" width="148" height="86" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+  <text x="643" y="302" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">Issues &amp; Admin</text>
+  <text x="643" y="324" text-anchor="middle" font-size="11" fill="#4b5563">Review &amp; Decisions</text>
+  <text x="643" y="342" text-anchor="middle" font-size="11" fill="#4b5563">AuditLogs</text>
+
+  <rect x="732" y="276" width="148" height="86" rx="4" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="806" y="302" text-anchor="middle" font-size="13" font-weight="600" fill="#5b21b6">AI Service</text>
+  <text x="806" y="324" text-anchor="middle" font-size="11" fill="#4c1d95">Extraction &amp; Summary</text>
+  <text x="806" y="342" text-anchor="middle" font-size="11" fill="#4c1d95">Vector AI + Fallback</text>
+
+  <!-- Arrows to Data -->
+  <line x1="200" y1="382" x2="200" y2="424" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="480" y1="382" x2="480" y2="424" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="760" y1="382" x2="760" y2="424" stroke="#4b5563" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- External / Data -->
+  <rect x="80" y="428" width="240" height="72" rx="6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+  <text x="200" y="458" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">MongoDB</text>
+  <text x="200" y="478" text-anchor="middle" font-size="11" fill="#4b5563">Users, Applications, Issues, Logs</text>
+
+  <rect x="360" y="428" width="240" height="72" rx="6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+  <text x="480" y="458" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">Cloudinary</text>
+  <text x="480" y="478" text-anchor="middle" font-size="11" fill="#4b5563">Private Document Storage</text>
+
+  <rect x="640" y="428" width="240" height="72" rx="6" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="760" y="458" text-anchor="middle" font-size="13" font-weight="600" fill="#5b21b6">Gemini API</text>
+  <text x="760" y="478" text-anchor="middle" font-size="11" fill="#4b5563">LLM / OCR (Advisory Only)</text>
+
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#4b5563"/>
+    </marker>
+  </defs>
+</svg>
